@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Budget Tracker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+    :root {
+      --bg:     #0d0b14;
+      --panel:  #130f1e;
+      --card:   #1a1528;
+      --input:  #221a35;
+      --line:   rgba(167,139,250,0.10);
+      --line2:  rgba(167,139,250,0.20);
+      --text:   #f0eeff;
+      --muted:  #9d8fc2;
+      --faint:  #5c4e7a;
+      --green:  #a78bfa;
+      --green-bg: rgba(167,139,250,0.10);
+      --green-border: rgba(167,139,250,0.28);
+      --amber:  #f6a92a;
+      --amber-bg: rgba(246,169,42,0.10);
+      --amber-border: rgba(246,169,42,0.25);
+      --purple: #c4b5fd;
+      --purple-bg: rgba(196,181,253,0.10);
+      --purple-border: rgba(196,181,253,0.28);
+      --blue:   #818cf8;
+      --gold:   #fbbf24;
+      --gold-bg: rgba(251,191,36,0.10);
+      --gold-border: rgba(251,191,36,0.25);
+      --rose:   #e879f9;
+      --rose-bg: rgba(232,121,249,0.10);
+      --rose-border: rgba(232,121,249,0.25);
+      --red:    #fc8181;
+      --red-bg: rgba(252,129,129,0.08);
+      --red-border: rgba(252,129,129,0.25);
+      --accent: #7c3aed;
+      --sidebar: 280px;
+      --r: 10px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+    }
+
+    /* ═══════════════════════════
+       SIDEBAR
+    ═══════════════════════════ */
+    .sidebar {
+      width: var(--sidebar);
+      flex-shrink: 0;
+      background: var(--panel);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    .sb-logo {
+      padding: 22px 20px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .sb-logo-title {
+      font-size: 17px; font-weight: 700;
+      letter-spacing: -0.02em; color: var(--text);
+    }
+    .sb-logo-title span { color: var(--purple); }
+    .sb-logo-sub {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px; color: var(--faint); margin-top: 3px;
+    }
+
+    /* Hero total */
+    .sb-total {
+      margin: 16px 14px 0;
+      background: var(--green-bg);
+      border: 1px solid var(--green-border);
+      border-radius: var(--r);
+      padding: 14px 16px;
+    }
+    .sb-total-label {
+      font-size: 10px; font-weight: 600;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--purple); opacity: .75; margin-bottom: 5px;
+    }
+    .sb-total-value {
+      font-family: 'DM Mono', monospace;
+      font-size: 26px; font-weight: 500;
+      color: var(--purple); line-height: 1;
+    }
+
+    .sb-divider { height: 1px; background: var(--line); margin: 14px 14px 0; }
+
+    .sb-section { padding: 14px 14px 6px; }
+    .sb-section-title {
+      font-size: 10px; font-weight: 600;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--faint); margin-bottom: 8px;
+    }
+
+    /* Stat rows */
+    .sb-stat {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px; border-radius: 8px;
+      margin-bottom: 3px;
+      background: var(--card); border: 1px solid var(--line);
+      gap: 8px; transition: border-color .15s;
+    }
+    .sb-stat:hover { border-color: var(--line2); }
+    .sb-stat:last-child { margin-bottom: 0; }
+    .sb-stat-label { font-size: 13px; font-weight: 500; color: var(--muted); }
+    .sb-stat-right { text-align: right; flex-shrink: 0; }
+    .sb-stat-value {
+      font-family: 'DM Mono', monospace;
+      font-size: 14px; font-weight: 500; line-height: 1.2;
+    }
+    .sb-stat-sub {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px; color: var(--faint); margin-top: 1px;
+    }
+
+    /* Colors */
+    .c-green  { color: var(--purple); }
+    .c-amber  { color: var(--amber); }
+    .c-purple { color: var(--purple); }
+    .c-blue   { color: var(--blue); }
+    .c-gold   { color: var(--gold); }
+    .c-rose   { color: var(--rose); }
+
+    .sb-bottom {
+      margin-top: auto;
+      padding: 14px;
+      border-top: 1px solid var(--line);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .sb-clock {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px; color: var(--muted);
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: 8px; padding: 8px 12px;
+      text-align: center; letter-spacing: .05em;
+    }
+    .sb-reset-btn {
+      width: 100%; padding: 9px 12px;
+      font-family: 'Inter', sans-serif;
+      font-size: 12px; font-weight: 600;
+      background: transparent;
+      border: 1px solid var(--red-border);
+      color: var(--red); border-radius: 8px;
+      cursor: pointer; transition: background .15s;
+    }
+    .sb-reset-btn:hover { background: var(--red-bg); }
+
+    /* ═══════════════════════════
+       MAIN
+    ═══════════════════════════ */
+    .main {
+      flex: 1; min-width: 0;
+      padding: 28px 28px 48px;
+      display: flex; flex-direction: column; gap: 28px;
+    }
+
+    /* Section header */
+    .section-head {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 12px;
+    }
+    .section-title {
+      font-size: 13px; font-weight: 600;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      color: var(--muted);
+    }
+    .section-head::after {
+      content: ''; flex: 1; height: 1px; background: var(--line);
+    }
+    .tag {
+      font-size: 10px; font-weight: 600;
+      padding: 2px 8px; border-radius: 999px;
+      letter-spacing: .05em; text-transform: uppercase;
+    }
+    .tag-green  { background: var(--green-bg);  color: var(--purple);  border: 1px solid var(--green-border); }
+    .tag-rose   { background: var(--rose-bg);   color: var(--rose);   border: 1px solid var(--rose-border); }
+    .tag-gold   { background: var(--gold-bg);   color: var(--gold);   border: 1px solid var(--gold-border); }
+    .tag-amber  { background: var(--amber-bg);  color: var(--amber);  border: 1px solid var(--amber-border); }
+    .tag-purple { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-border); }
+
+    /* Card */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: var(--r);
+      padding: 20px;
+    }
+
+    /* Grid layouts */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    @media(max-width:700px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    /* ── FORM ── */
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label {
+      font-size: 11px; font-weight: 600;
+      letter-spacing: .06em; text-transform: uppercase;
+      color: var(--muted);
+    }
+    input[type="text"], input[type="number"], input[type="date"] {
+      width: 100%; padding: 10px 13px;
+      font-size: 14px; font-family: 'DM Mono', monospace;
+      background: var(--input);
+      border: 1px solid var(--line2);
+      border-radius: 8px; color: var(--text); outline: none;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    input:focus {
+      border-color: var(--purple);
+      box-shadow: 0 0 0 3px rgba(167,139,250,0.15);
+    }
+    input::placeholder { color: var(--faint); }
+    input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.4); cursor: pointer; }
+
+    /* ── BUTTONS ── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 18px;
+      font-family: 'Inter', sans-serif;
+      font-size: 13px; font-weight: 600;
+      border-radius: 8px; cursor: pointer; border: none;
+      transition: all .15s; white-space: nowrap;
+    }
+    .btn-green  { background: var(--accent); color: #ede9fe; }
+    .btn-green:hover { background: #6d28d9; transform: translateY(-1px); box-shadow: 0 4px 14px rgba(124,58,237,0.35); }
+    .btn-green:active { transform: scale(.97); }
+    .btn-ghost  { background: transparent; border: 1px solid var(--line2); color: var(--text); }
+    .btn-ghost:hover  { background: var(--input); }
+    .btn-danger { background: transparent; border: 1px solid var(--red-border); color: var(--red); }
+    .btn-danger:hover { background: var(--red-bg); }
+    .btn-dashed {
+      width: 100%; padding: 10px;
+      font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600;
+      background: transparent; border: 1px dashed var(--line2);
+      color: var(--muted); border-radius: 8px;
+      cursor: pointer; transition: all .15s; margin-top: 12px;
+    }
+    .btn-dashed:hover { border-color: var(--purple); color: var(--purple); background: var(--green-bg); }
+    .btn-icon {
+      width: 28px; height: 28px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: transparent; border: none; color: var(--faint);
+      font-size: 17px; border-radius: 6px;
+      cursor: pointer; transition: all .15s; flex-shrink: 0;
+    }
+    .btn-icon:hover { background: var(--red-bg); color: var(--red); }
+
+    /* ── OBJECTIF ── */
+    .progress-row {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .progress-pct {
+      font-family: 'DM Mono', monospace;
+      font-size: 40px; font-weight: 500; color: var(--purple); line-height: 1;
+    }
+    .progress-meta { text-align: right; }
+    .progress-meta-main { font-size: 13px; font-weight: 600; color: var(--muted); }
+    .progress-meta-sub  {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px; color: var(--faint); margin-top: 3px;
+    }
+    .progress-track {
+      height: 6px; background: var(--input);
+      border-radius: 999px; overflow: hidden; margin-bottom: 8px;
+    }
+    .progress-bar {
+      height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--purple));
+      transition: width .9s cubic-bezier(.4,0,.2,1);
+    }
+    .progress-bar.done { background: linear-gradient(90deg, #c4b5fd, #f0abfc); }
+    .progress-ends {
+      display: flex; justify-content: space-between;
+      font-family: 'DM Mono', monospace; font-size: 11px; color: var(--faint);
+    }
+    .congrats {
+      background: var(--purple-bg); border: 1px solid var(--purple-border);
+      border-radius: 8px; padding: 10px 14px;
+      font-size: 13px; font-weight: 600; color: var(--purple);
+      text-align: center; margin-bottom: 14px; display: none;
+    }
+    .congrats.show { display: block; }
+
+    /* ── RESULT BANNER ── */
+    .result-banner {
+      border-radius: 8px; padding: 12px 16px;
+      margin-bottom: 14px; display: none;
+      align-items: center; justify-content: space-between;
+      border: 1px solid;
+    }
+    .result-banner.show { display: flex; }
+    .result-banner.pos { background: var(--green-bg);  border-color: var(--green-border); }
+    .result-banner.neg { background: var(--amber-bg);  border-color: var(--amber-border); }
+    .result-banner.info{ background: var(--purple-bg); border-color: var(--purple-border); }
+    .rb-label {
+      font-size: 11px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: .08em;
+    }
+    .rb-sub {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px; opacity: .65; margin-top: 2px;
+    }
+    .result-banner.pos .rb-label { color: var(--purple); }
+    .result-banner.neg .rb-label { color: var(--amber); }
+    .result-banner.info .rb-label { color: var(--purple); }
+    .result-banner.pos .rb-sub { color: var(--purple); }
+    .result-banner.neg .rb-sub { color: var(--amber); }
+    .result-banner.info .rb-sub { color: var(--purple); }
+    .rb-amount {
+      font-family: 'DM Mono', monospace;
+      font-size: 20px; font-weight: 500;
+    }
+    .result-banner.pos .rb-amount { color: var(--purple); }
+    .result-banner.neg .rb-amount { color: var(--amber); }
+    .result-banner.info .rb-amount { color: var(--purple); }
+
+    /* ── LIST ITEMS ── */
+    .list-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 11px 0; border-bottom: 1px solid var(--line);
+    }
+    .list-item:last-child { border-bottom: none; }
+    .li-left  { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .li-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .li-name  { font-size: 14px; font-weight: 600; color: var(--text); }
+    .li-sub   {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px; color: var(--faint);
+    }
+    .li-val   {
+      font-family: 'DM Mono', monospace;
+      font-size: 14px; font-weight: 500;
+    }
+    .li-diff  {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px; font-weight: 500;
+    }
+    .pos { color: var(--purple); }
+    .neg { color: var(--amber); }
+
+    /* ── EMPTY ── */
+    .empty {
+      text-align: center; padding: 24px;
+      color: var(--faint); font-size: 13px;
+    }
+    .empty-icon { font-size: 24px; display: block; margin-bottom: 7px; }
+
+    /* ── CHART ── */
+    .chart-box { position: relative; width: 100%; height: 190px; }
+
+    /* ── INFO BLOCK ── */
+    .info-block {
+      font-family: 'DM Mono', monospace;
+      font-size: 12px; color: var(--muted); line-height: 2;
+    }
+
+    /* ── DIVIDER ── */
+    .divider { height: 1px; background: var(--line); margin: 14px 0; }
+
+    /* ── ROW WITH BUTTON ── */
+    .row-btn { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: flex-end; }
+    @media(max-width:500px) { .row-btn { grid-template-columns: 1fr; } }
+
+    /* ── MODAL ── */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,.75); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal {
+      background: var(--panel); border: 1px solid var(--line2);
+      border-radius: var(--r); padding: 28px;
+      max-width: 340px; width: 90%; text-align: center;
+      animation: pop .2s cubic-bezier(.175,.885,.32,1.275);
+    }
+    @keyframes pop { from { transform:scale(.9);opacity:0; } to { transform:scale(1);opacity:1; } }
+    .modal-icon  { font-size: 32px; margin-bottom: 12px; }
+    .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+    .modal-sub   { font-size: 13px; color: var(--muted); margin-bottom: 22px; line-height: 1.6; }
+    .modal-btns  { display: flex; gap: 10px; }
+    .modal-btns .btn { flex: 1; }
+
+    /* ── TOAST ── */
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 300;
+      background: var(--panel); border: 1px solid var(--line2);
+      border-radius: 8px; padding: 11px 16px;
+      font-size: 13px; font-weight: 600;
+      display: flex; align-items: center; gap: 8px;
+      transform: translateY(70px); opacity: 0;
+      transition: all .25s cubic-bezier(.175,.885,.32,1.275);
+      pointer-events: none;
+    }
+    .toast.show   { transform: translateY(0); opacity: 1; }
+    .toast.ok  { border-color: var(--green-border); color: var(--purple); }
+    .toast.err { border-color: var(--red-border);   color: var(--red); }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 99px; }
+
+    /* Mobile */
+    @media(max-width:768px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; position: relative; border-right: none; border-bottom: 1px solid var(--line); }
+      .main { padding: 20px 16px 40px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- MODAL RESET -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-icon">🗑️</div>
+    <div class="modal-title">Tout effacer ?</div>
+    <div class="modal-sub">Toutes les données seront supprimées définitivement. Impossible d'annuler.</div>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="closeModal()">Annuler</button>
+      <button class="btn btn-danger" onclick="confirmerReset()">Effacer</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ═══════════ SIDEBAR ═══════════ -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-logo-title">Budget<span>.</span>Tracker</div>
+    <div class="sb-logo-sub">GTA RP · Suivi financier</div>
+  </div>
+
+  <!-- Solde total hero -->
+  <div class="sb-total">
+    <div class="sb-total-label">Solde total</div>
+    <div class="sb-total-value" id="s-total">$0</div>
+  </div>
+
+  <div class="sb-divider"></div>
+
+  <!-- Stats -->
+  <div class="sb-section">
+    <div class="sb-section-title">Détail</div>
+
+    <div class="sb-stat">
+      <span class="sb-stat-label">Solde AFK</span>
+      <div class="sb-stat-right">
+        <div class="sb-stat-value c-amber" id="s-afk">$0</div>
+      </div>
+    </div>
+
+    <div class="sb-stat">
+      <span class="sb-stat-label">Total primes</span>
+      <div class="sb-stat-right">
+        <div class="sb-stat-value c-green" id="s-primes">$0</div>
+      </div>
+    </div>
+
+    <div class="sb-stat">
+      <span class="sb-stat-label">Jetons</span>
+      <div class="sb-stat-right">
+        <div class="sb-stat-value c-gold" id="s-jetons">0</div>
+        <div class="sb-stat-sub" id="s-jetons-val">= $0</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sb-divider"></div>
+
+  <div class="sb-section">
+    <div class="sb-section-title">Objectif</div>
+    <div class="sb-stat">
+      <span class="sb-stat-label">Reste à atteindre</span>
+      <div class="sb-stat-right">
+        <div class="sb-stat-value c-purple" id="s-reste">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sb-bottom">
+    <div class="sb-clock" id="clock">--:--:--</div>
+    <button class="sb-reset-btn" onclick="openModal()">⚠ Remettre à zéro</button>
+  </div>
+</aside>
+
+<!-- ═══════════ MAIN ═══════════ -->
+<main class="main">
+
+  <!-- ── OBJECTIF ── -->
+  <section>
+    <div class="section-head">
+      <span class="section-title">Objectif</span>
+    </div>
+    <div class="card">
+      <div class="congrats" id="congrats">🎉 Félicitations — Objectif atteint !</div>
+      <div id="obj-wrap" style="display:none; margin-bottom:18px;">
+        <div class="progress-row">
+          <div class="progress-pct" id="obj-pct">0%</div>
+          <div class="progress-meta">
+            <div class="progress-meta-main" id="obj-label">—</div>
+            <div class="progress-meta-sub"  id="obj-reste">—</div>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div class="progress-bar" id="progress-bar" style="width:0%"></div>
+        </div>
+        <div class="progress-ends">
+          <span id="obj-actuel">$0</span>
+          <span id="obj-cible">—</span>
+        </div>
+      </div>
+      <div class="row-btn">
+        <div class="field">
+          <label>Montant de l'objectif ($)</label>
+          <input type="number" id="in-objectif" placeholder="Ex : 10 000 000" min="0"/>
+        </div>
+        <button class="btn btn-green" onclick="definirObjectif()">Définir</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── NUIT AFK ── -->
+  <section>
+    <div class="section-head">
+      <span class="section-title">Nuit AFK</span>
+      <span class="tag tag-green">Dodo RSA</span>
+    </div>
+    <div class="grid-2">
+
+      <!-- Saisie -->
+      <div class="card">
+        <div class="result-banner" id="afk-banner">
+          <div>
+            <div class="rb-label" id="afk-banner-label">Gagné cette nuit</div>
+            <div class="rb-sub"   id="afk-banner-sub">—</div>
+          </div>
+          <div class="rb-amount" id="afk-banner-amount">$0</div>
+        </div>
+
+        <div class="grid-2" style="gap:10px; margin-bottom:12px;">
+          <div class="field">
+            <label>🌙 Avant de dormir ($)</label>
+            <input type="number" id="in-avant" placeholder="200 000" min="0"/>
+          </div>
+          <div class="field">
+            <label>☀️ Au réveil ($)</label>
+            <input type="number" id="in-apres" placeholder="250 000" min="0"/>
+          </div>
+        </div>
+        <button class="btn btn-green" style="width:100%;" onclick="enregistrerNuit()">
+          Calculer &amp; Enregistrer
+        </button>
+
+        <div id="afk-history"></div>
+      </div>
+
+      <!-- Graphique -->
+      <div class="card">
+        <div class="chart-box">
+          <canvas id="chart"></canvas>
+        </div>
+        <div id="chart-empty" class="empty">
+          <span class="empty-icon">📈</span>
+          Enregistre au moins 2 nuits pour voir l'évolution
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ── PRIMES ── -->
+  <section>
+    <div class="section-head">
+      <span class="section-title">Primes</span>
+    </div>
+    <div class="card">
+      <div class="grid-3" style="margin-bottom:0;">
+        <div class="field">
+          <label>Montant ($)</label>
+          <input type="number" id="in-prime-montant" placeholder="5 000" min="0"/>
+        </div>
+        <div class="field">
+          <label>Date</label>
+          <input type="date" id="in-prime-date"/>
+        </div>
+        <div class="field">
+          <label>Entreprise</label>
+          <input type="text" id="in-prime-entreprise" placeholder="Maze Bank"/>
+        </div>
+      </div>
+      <button class="btn-dashed" onclick="ajouterPrime()">+ Ajouter une prime</button>
+      <div class="divider"></div>
+      <div id="primes-list">
+        <div class="empty"><span class="empty-icon">💰</span>Aucune prime enregistrée</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── JETONS ── -->
+  <section>
+    <div class="section-head">
+      <span class="section-title">Jetons</span>
+      <span class="tag tag-gold">1 jeton = $5</span>
+    </div>
+    <div class="card">
+      <div class="row-btn">
+        <div class="field">
+          <label>Nombre de jetons détenus</label>
+          <input type="number" id="in-jetons" placeholder="Ex : 500" min="0"/>
+        </div>
+        <button class="btn btn-green" onclick="majJetons()">Mettre à jour</button>
+      </div>
+      <div class="divider"></div>
+      <div class="info-block">
+        Jetons : <span id="jetons-nb" style="color:var(--gold);">0</span> &nbsp;·&nbsp;
+        Valeur : <span id="jetons-val" style="color:var(--gold);">$0</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  // ── STATE ──
+  let primes     = JSON.parse(localStorage.getItem('primes')     || '[]');
+  let afkHistory = JSON.parse(localStorage.getItem('afkHistory') || '[]');
+  let objectif   = parseFloat(localStorage.getItem('objectif')   || '0');
+  let jetons     = parseFloat(localStorage.getItem('jetons')     || '0');
+  let chartInst  = null;
+
+  // ── INIT ──
+  document.getElementById('in-prime-date').value = new Date().toISOString().split('T')[0];
+  if (objectif > 0) document.getElementById('in-objectif').value = objectif;
+  if (jetons   > 0) document.getElementById('in-jetons').value   = jetons;
+
+  // ── CLOCK ──
+  const clockEl = document.getElementById('clock');
+  setInterval(() => {
+    clockEl.textContent = new Date().toLocaleTimeString('fr-FR');
+  }, 1000);
+
+  // ── FORMAT ──
+  const fmt      = n  => '$' + Number(n).toLocaleString('fr-FR');
+  const fmtShort = n  => n >= 1e6 ? '$'+(n/1e6).toFixed(1)+'M' : n >= 1e3 ? '$'+(n/1e3).toFixed(0)+'k' : '$'+n;
+  const fmtDate  = ts => new Date(ts).toLocaleDateString('fr-FR', {day:'2-digit', month:'short'});
+  const fmtFull  = ts => new Date(ts).toLocaleString('fr-FR',    {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'});
+  const fmtPrime = d  => new Date(d).toLocaleDateString('fr-FR', {day:'2-digit', month:'short', year:'numeric'});
+
+  const getSolde = () => afkHistory.length ? afkHistory[afkHistory.length-1].solde : 0;
+  const getTotal = () =>
+    getSolde()
+    + primes.reduce((s,p) => s + p.montant, 0)
+    + jetons * 5;
+
+  // ── TOAST ──
+  let toastT;
+  function toast(msg, type='ok') {
+    const el = document.getElementById('toast');
+    el.textContent = (type==='ok' ? '✓  ' : '✕  ') + msg;
+    el.className = `toast show ${type}`;
+    clearTimeout(toastT);
+    toastT = setTimeout(() => el.className = 'toast', 3000);
+  }
+
+  // ── MODAL ──
+  const openModal  = () => document.getElementById('modal').classList.add('show');
+  const closeModal = () => document.getElementById('modal').classList.remove('show');
+
+  function confirmerReset() {
+    primes=[]; afkHistory=[]; objectif=0; jetons=0;
+    ['primes','afkHistory','objectif','jetons'].forEach(k => localStorage.removeItem(k));
+    ['in-objectif','in-jetons','in-avant','in-apres'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('afk-banner').className = 'result-banner';
+    closeModal();
+    renderAll();
+    toast('Données réinitialisées');
+  }
+
+  // ── OBJECTIF ──
+  function definirObjectif() {
+    const v = parseFloat(document.getElementById('in-objectif').value);
+    if (!v || v <= 0) { toast('Montant invalide', 'err'); return; }
+    objectif = v;
+    localStorage.setItem('objectif', v);
+    renderObjectif(); renderSidebar();
+    toast('Objectif : ' + fmt(v));
+  }
+
+  function renderObjectif() {
+    const wrap = document.getElementById('obj-wrap');
+    const cong = document.getElementById('congrats');
+    if (!objectif) { wrap.style.display='none'; cong.classList.remove('show'); return; }
+    wrap.style.display = 'block';
+    const actuel = getTotal();
+    const pct = Math.min(100, Math.round(actuel / objectif * 100));
+    const bar = document.getElementById('progress-bar');
+    bar.style.transition = 'none'; bar.style.width = '0%';
+    bar.className = 'progress-bar' + (pct >= 100 ? ' done' : '');
+    document.getElementById('obj-pct').textContent    = pct + '%';
+    document.getElementById('obj-actuel').textContent = fmt(actuel);
+    document.getElementById('obj-cible').textContent  = fmt(objectif);
+    document.getElementById('obj-label').textContent  = 'Objectif ' + fmt(objectif);
+    const reste = Math.max(0, objectif - actuel);
+    document.getElementById('obj-reste').textContent  = reste > 0 ? 'Il reste ' + fmt(reste) : '🎯 Atteint !';
+    cong.classList.toggle('show', pct >= 100);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      bar.style.transition = 'width .9s cubic-bezier(.4,0,.2,1)';
+      bar.style.width = pct + '%';
+    }));
+  }
+
+  // ── NUIT AFK ──
+  function enregistrerNuit() {
+    const avant = parseFloat(document.getElementById('in-avant').value);
+    const apres = parseFloat(document.getElementById('in-apres').value);
+    if (isNaN(avant) || avant < 0) { toast('Entre le solde avant de dormir', 'err'); return; }
+    if (isNaN(apres) || apres < 0) { toast('Entre le solde au réveil', 'err'); return; }
+    const diff = apres - avant;
+    afkHistory.push({ ts: Date.now(), solde: apres, avant, diff });
+    localStorage.setItem('afkHistory', JSON.stringify(afkHistory));
+    document.getElementById('in-avant').value = '';
+    document.getElementById('in-apres').value = '';
+
+    // Banner
+    const b = document.getElementById('afk-banner');
+    b.className = 'result-banner show ' + (diff >= 0 ? 'pos' : 'neg');
+    document.getElementById('afk-banner-label').textContent  = diff >= 0 ? 'Gagné cette nuit' : 'Perdu cette nuit';
+    document.getElementById('afk-banner-sub').textContent    = fmt(avant) + ' → ' + fmt(apres);
+    document.getElementById('afk-banner-amount').textContent = (diff >= 0 ? '+' : '') + fmt(diff);
+    renderAFKHistory(); renderChart(); renderObjectif(); renderSidebar();
+    toast('Nuit enregistrée — ' + (diff >= 0 ? '+' : '') + fmt(diff));
+  }
+
+  function renderAFKHistory() {
+    const el = document.getElementById('afk-history');
+    if (!afkHistory.length) { el.innerHTML = ''; return; }
+    const rev = [...afkHistory].reverse();
+    el.innerHTML = '<div class="divider"></div>' + rev.slice(0, 8).map(h => `
+      <div class="list-item">
+        <div class="li-left">
+          <span class="li-name">${fmtFull(h.ts)}</span>
+          ${h.avant != null ? `<span class="li-sub">${fmt(h.avant)} → ${fmt(h.solde)}</span>` : ''}
+        </div>
+        <div class="li-right">
+          <span class="li-diff ${h.diff >= 0 ? 'pos' : 'neg'}">${h.diff >= 0 ? '+' : ''}${fmt(h.diff)}</span>
+          <span class="li-val c-amber">${fmt(h.solde)}</span>
+        </div>
+      </div>`).join('');
+  }
+
+  // ── CHART ──
+  function renderChart() {
+    const canvas = document.getElementById('chart');
+    const empty  = document.getElementById('chart-empty');
+    if (afkHistory.length < 2) {
+      canvas.style.display = 'none'; empty.style.display = 'block'; return;
+    }
+    canvas.style.display = 'block'; empty.style.display = 'none';
+    if (chartInst) chartInst.destroy();
+    chartInst = new Chart(canvas, {
+      type: 'line',
+      data: {
+        labels: afkHistory.map(h => fmtDate(h.ts)),
+        datasets: [{
+          data: afkHistory.map(h => h.solde),
+          borderColor: '#a78bfa',
+          backgroundColor: 'rgba(167,139,250,0.08)',
+          borderWidth: 2,
+          pointBackgroundColor: '#a78bfa',
+          pointBorderColor: '#1a1528',
+          pointBorderWidth: 2,
+          pointRadius: 4,
+          fill: true, tension: 0.4
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#1a1528',
+            borderColor: 'rgba(167,139,250,0.20)', borderWidth: 1,
+            titleColor: '#9d8fc2', bodyColor: '#a78bfa',
+            bodyFont: { family: 'DM Mono', size: 12 },
+            callbacks: { label: ctx => fmt(ctx.parsed.y) }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { color: '#5c4e7a', font: { family: 'DM Mono', size: 10 } },
+            border: { color: 'rgba(167,139,250,0.05)' }
+          },
+          y: {
+            grid: { color: 'rgba(167,139,250,0.05)' },
+            ticks: { color: '#5c4e7a', font: { family: 'DM Mono', size: 10 }, callback: v => fmtShort(v) },
+            border: { color: 'rgba(167,139,250,0.05)' }
+          }
+        }
+      }
+    });
+  }
+
+  // ── PRIMES ──
+  function ajouterPrime() {
+    const montant    = parseFloat(document.getElementById('in-prime-montant').value);
+    const date       = document.getElementById('in-prime-date').value;
+    const entreprise = document.getElementById('in-prime-entreprise').value.trim();
+    if (!montant || montant <= 0 || !date || !entreprise) { toast('Remplis tous les champs', 'err'); return; }
+    primes.unshift({ id: Date.now(), montant, date, entreprise });
+    localStorage.setItem('primes', JSON.stringify(primes));
+    document.getElementById('in-prime-montant').value    = '';
+    document.getElementById('in-prime-entreprise').value = '';
+    renderPrimes(); renderSidebar(); renderObjectif();
+    toast('Prime ajoutée — ' + fmt(montant));
+  }
+
+  function supprimerPrime(id) {
+    primes = primes.filter(p => p.id !== id);
+    localStorage.setItem('primes', JSON.stringify(primes));
+    renderPrimes(); renderSidebar(); renderObjectif();
+    toast('Prime supprimée');
+  }
+
+  function renderPrimes() {
+    const el = document.getElementById('primes-list');
+    if (!primes.length) {
+      el.innerHTML = '<div class="empty"><span class="empty-icon">💰</span>Aucune prime enregistrée</div>';
+      return;
+    }
+    el.innerHTML = primes.map(p => `
+      <div class="list-item">
+        <div class="li-left">
+          <span class="li-name">${p.entreprise}</span>
+          <span class="li-sub">${fmtPrime(p.date)}</span>
+        </div>
+        <div class="li-right">
+          <span class="li-val c-green">${fmt(p.montant)}</span>
+          <button class="btn-icon" onclick="supprimerPrime(${p.id})">×</button>
+        </div>
+      </div>`).join('');
+  }
+
+  // ── JETONS ──
+  function majJetons() {
+    const v = parseFloat(document.getElementById('in-jetons').value);
+    if (isNaN(v) || v < 0) { toast('Nombre invalide', 'err'); return; }
+    jetons = v;
+    localStorage.setItem('jetons', v);
+    renderJetons(); renderSidebar(); renderObjectif();
+    toast(v.toLocaleString('fr-FR') + ' jetons = ' + fmt(v * 5));
+  }
+
+  function renderJetons() {
+    document.getElementById('jetons-nb').textContent  = Number(jetons).toLocaleString('fr-FR');
+    document.getElementById('jetons-val').textContent = fmt(jetons * 5);
+  }
+
+  // ── SIDEBAR ──
+  function renderSidebar() {
+    const totalPrimes = primes.reduce((s,p) => s + p.montant, 0);
+    const total       = getTotal();
+    document.getElementById('s-total').textContent        = fmt(total);
+    document.getElementById('s-afk').textContent          = fmt(getSolde());
+    document.getElementById('s-primes').textContent       = fmt(totalPrimes);
+    document.getElementById('s-jetons').textContent       = Number(jetons).toLocaleString('fr-FR');
+    document.getElementById('s-jetons-val').textContent   = '= ' + fmt(jetons * 5);
+    if (objectif > 0) {
+      const reste = Math.max(0, objectif - total);
+      document.getElementById('s-reste').textContent = reste === 0 ? '🎯 Atteint' : fmt(reste);
+    } else {
+      document.getElementById('s-reste').textContent = '—';
+    }
+  }
+
+  // ── RENDER ALL ──
+  function renderAll() {
+    renderPrimes(); renderAFKHistory(); renderChart();
+    renderObjectif(); renderSidebar(); renderJetons();
+  }
+  renderAll();
+
+  // ── KEYBOARD ──
+  document.getElementById('in-apres').addEventListener('keydown',           e => e.key==='Enter' && enregistrerNuit());
+  document.getElementById('in-objectif').addEventListener('keydown',        e => e.key==='Enter' && definirObjectif());
+  document.getElementById('in-prime-entreprise').addEventListener('keydown',e => e.key==='Enter' && ajouterPrime());
+  document.getElementById('in-jetons').addEventListener('keydown',          e => e.key==='Enter' && majJetons());
+</script>
+</body>
+</html>
